@@ -78,7 +78,7 @@ test("buildNoteContent includes release and Flathub link", async () => {
   const html = buildNoteContent("Example", "org.example.App", release);
   assert(html.includes("Example 1.2"));
   assert(html.includes("https://flathub.org/apps/org.example.App"));
-  assert(html.endsWith("<p>#LinuxApps</p>"));
+  assert(html.endsWith("<p>#FlathubApps #LinuxApps</p>"));
 });
 
 test("latestRelease ignores future-dated releases", async () => {

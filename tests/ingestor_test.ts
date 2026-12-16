@@ -304,7 +304,7 @@ test("recently-added feed baselines first, then publishes official new app posts
     assertEquals(posts[0].appId, "org.new.App");
     assertEquals(posts[0].contentHtml.includes("was added to Flathub"), true);
     assertEquals(
-      posts[0].contentHtml.endsWith("<p>#LinuxApps #NewOnFlathub</p>"),
+      posts[0].contentHtml.endsWith("<p>#FlathubApps #LinuxApps #NewOnFlathub</p>"),
       true,
     );
     assertEquals(posts[0].publishedAt, "1970-01-01T00:03:20.000Z");

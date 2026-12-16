@@ -6,7 +6,7 @@ SET data = json_set(
     json_extract(data, '$.contentHtml'),
     1,
     length(json_extract(data, '$.contentHtml')) - length('#Flathub ' || footer)
-  ) || footer
+  ) || '#FlathubApps ' || footer
 )
 FROM (
   SELECT 'release' AS post_kind, '#LinuxApps</p>' AS footer

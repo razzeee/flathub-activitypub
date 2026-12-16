@@ -221,7 +221,7 @@ test("browser pages list apps and inline releases", async () => {
       deliveryState: "queued",
     });
     const hashtagMigration = await readFile(
-      new URL("../migrations/0002_remove_flathub_hashtag.sql", import.meta.url),
+      new URL("../migrations/0002_replace_flathub_hashtag.sql", import.meta.url),
       "utf8",
     );
     await kv.prepare(hashtagMigration).run();
@@ -312,10 +312,10 @@ test("browser pages list apps and inline releases", async () => {
     }>();
     assertEquals(noteResponse.status, 200);
     assertEquals(note.type, "Note");
-    assertEquals(note.tag.map(({ name }) => name), ["#LinuxApps"]);
+    assertEquals(note.tag.map(({ name }) => name), ["#FlathubApps", "#LinuxApps"]);
     assertEquals(
       note.content,
-      "<p><strong>Firefox 1.0.0</strong> was released.</p>\n<p>#LinuxApps</p>",
+      "<p><strong>Firefox 1.0.0</strong> was released.</p>\n<p>#FlathubApps #LinuxApps</p>",
     );
     assertEquals(note.attributedTo, "https://example.org/apps/org.mozilla.firefox");
     assertEquals(note.attribution, undefined);
@@ -328,12 +328,13 @@ test("browser pages list apps and inline releases", async () => {
     assertEquals(newAppNoteResponse.status, 200);
     const newAppNote = await newAppNoteResponse.json<typeof note>();
     assertEquals(newAppNote.tag.map(({ name }) => name), [
+      "#FlathubApps",
       "#LinuxApps",
       "#NewOnFlathub",
     ]);
     assertEquals(
       newAppNote.content,
-      "<p>Firefox was added to Flathub.</p>\n<p>#LinuxApps #NewOnFlathub</p>",
+      "<p>Firefox was added to Flathub.</p>\n<p>#FlathubApps #LinuxApps #NewOnFlathub</p>",
     );
 
     const appOutboxResponse = await serve(

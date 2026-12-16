@@ -1,4 +1,5 @@
 import { test } from "vitest";
+import { readFile } from "node:fs/promises";
 import { assertEquals, assertStringIncludes, openDatabase } from "./helpers.ts";
 import type { Config } from "../src/config.ts";
 import { createRepositories } from "../src/store/d1_store.ts";
@@ -191,7 +192,8 @@ test("browser pages list apps and inline releases", async () => {
       noteId: "https://example.org/apps/org.mozilla.firefox/releases/abc123",
       createActivityId:
         "https://example.org/apps/org.mozilla.firefox/releases/abc123#create",
-      contentHtml: "<p><strong>Firefox 1.0.0</strong> was released.</p>",
+      contentHtml:
+        "<p><strong>Firefox 1.0.0</strong> was released.</p>\n<p>#Flathub #LinuxApps</p>",
       publishedAt: "1970-01-01T00:01:40.000Z",
       deliveryState: "queued",
     });
@@ -202,7 +204,8 @@ test("browser pages list apps and inline releases", async () => {
       noteId: "https://example.org/apps/org.mozilla.firefox/posts/new-app",
       createActivityId:
         "https://example.org/apps/org.mozilla.firefox/posts/new-app#create",
-      contentHtml: "<p>Firefox was added to Flathub.</p>",
+      contentHtml:
+        "<p>Firefox was added to Flathub.</p>\n<p>#Flathub #LinuxApps #NewOnFlathub</p>",
       publishedAt: "1970-01-01T00:01:41.000Z",
       deliveryState: "queued",
     });
@@ -217,6 +220,11 @@ test("browser pages list apps and inline releases", async () => {
       publishedAt: "1970-01-01T00:01:42.000Z",
       deliveryState: "queued",
     });
+    const hashtagMigration = await readFile(
+      new URL("../migrations/0002_replace_flathub_hashtag.sql", import.meta.url),
+      "utf8",
+    );
+    await kv.prepare(hashtagMigration).run();
     await repos.feeds.replaceAppSnapshot("trending-apps", [
       "org.mozilla.firefox",
     ]);
@@ -299,14 +307,35 @@ test("browser pages list apps and inline releases", async () => {
       ),
     );
     const note = await noteResponse.json<{
-      type: string; tag: { name: string }[]; attributedTo: string;
+      type: string; content: string; tag: { name: string }[]; attributedTo: string;
       attribution?: string;
     }>();
     assertEquals(noteResponse.status, 200);
     assertEquals(note.type, "Note");
-    assertEquals(note.tag[0].name, "#Flathub");
+    assertEquals(note.tag.map(({ name }) => name), ["#FlathubApps", "#LinuxApps"]);
+    assertEquals(
+      note.content,
+      "<p><strong>Firefox 1.0.0</strong> was released.</p>\n<p>#FlathubApps #LinuxApps</p>",
+    );
     assertEquals(note.attributedTo, "https://example.org/apps/org.mozilla.firefox");
     assertEquals(note.attribution, undefined);
+
+    const newAppNoteResponse = await serve(
+      new Request("https://example.org/apps/org.mozilla.firefox/posts/new-app", {
+        headers: { accept: "application/activity+json" },
+      }),
+    );
+    assertEquals(newAppNoteResponse.status, 200);
+    const newAppNote = await newAppNoteResponse.json<typeof note>();
+    assertEquals(newAppNote.tag.map(({ name }) => name), [
+      "#FlathubApps",
+      "#LinuxApps",
+      "#NewOnFlathub",
+    ]);
+    assertEquals(
+      newAppNote.content,
+      "<p>Firefox was added to Flathub.</p>\n<p>#FlathubApps #LinuxApps #NewOnFlathub</p>",
+    );
 
     const appOutboxResponse = await serve(
       new Request("https://example.org/apps/org.mozilla.firefox/outbox", {

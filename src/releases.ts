@@ -12,8 +12,8 @@ export interface NormalizedRelease {
   url?: string;
 }
 
-export const RELEASE_HASHTAGS = ["Flathub", "LinuxApps"];
-export const NEW_APP_HASHTAGS = ["Flathub", "LinuxApps", "NewOnFlathub"];
+export const RELEASE_HASHTAGS = ["FlathubApps", "LinuxApps"];
+export const NEW_APP_HASHTAGS = [...RELEASE_HASHTAGS, "NewOnFlathub"];
 
 export async function normalizeRelease(
   appId: string,
